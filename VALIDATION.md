@@ -44,3 +44,9 @@ Added explicit guest mode, a clearly labeled local admin demonstration, chapter 
 New regression coverage: `experience-check.cjs` verifies the new routes, guest display, expiry checks on draft writes, escaped reports, settings, glossary, challenge answers, malformed backups, cache scope, local asset existence, and 300 independent algorithm-oracle comparisons. `browser-tests/learning.spec.cjs` covers semantic accessibility, phone-width page overflow, persistent theme settings, glossary filtering, and offline reloads in Chromium. The semantic accessibility subset and content-review limits are documented in `CONTENT_REVIEW.md`.
 
 Final verification for this update: `npm test` passed all existing suites and the new learning-tools checks. `npm run build` prepared 30 allowlisted publication files. Chromium: **3 browser tests passed**, including five route accessibility/mobile checks and a reload with the network disabled. Syntax parsing covered all 44 JavaScript chapter snippets. No independent expert review or full WCAG certification is implied.
+
+## Navigation update — 15 December 2026
+
+Per the revised scope, removed the admin route, password verifier, login forms, and account-choice flow; all learning remains available as a guest. Replaced the permanent sidebar with a top-left transparent Menu control and a transparent, blurred drawer. Menu rows have translucent surfaces for legibility over dark content. Navigation closes on selection, Escape, close, and outside click; focus is contained while open and returns to the menu control afterward. Older editorial backup records are retained for compatibility without exposing an admin UI. No visitor tracking was added.
+
+Regression coverage now exercises menu visibility, focus, removal of login controls, navigation, and outside-click dismissal at desktop and phone widths, alongside the existing learning and offline checks.

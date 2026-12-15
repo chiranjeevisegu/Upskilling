@@ -25,9 +25,8 @@ The frontend uses plain HTML, CSS, and JavaScript. It runs without a frontend bu
 
 | Feature | Behavior |
 | --- | --- |
-| Guest mode | Open lessons, visuals, practice, assessments, and projects without a login |
-| Local admin workspace | Username `admin`; uses the separately supplied demo password. A salted PBKDF2 verifier is published, never the plaintext password. Sessions expire after 30 minutes |
-| Editorial review | Save chapter correction drafts and read feedback collected in the same browser; export drafts before proposing a repository change |
+| Guest access | Open lessons, visuals, practice, assessments, and projects without a login or account-choice prompt |
+| Transparent navigation menu | Open **Menu** at the top left to reveal all learning sections; close with Escape, the close button, an outside click, or by choosing a section |
 | Your roadmap | Prioritizes overdue recall, then unfinished chapters in curriculum order; shows prerequisites, recorded coding gaps, and a daily study budget |
 | Debugging challenges | Six independent failure scenarios with answer checks and explanations, alongside the existing progressive coding bank |
 | Glossary | Search 24 definitions and open their related lessons |
@@ -35,9 +34,8 @@ The frontend uses plain HTML, CSS, and JavaScript. It runs without a frontend bu
 | Reading controls | System/light/dark appearance, adjustable lesson text, and reduced-motion support |
 | Offline lessons | Opt in under **Reading & offline**; caches only public lesson assets, with versioned updates |
 
-**Admin mode is a local demonstration, not secure authentication.** A static client-side verifier can be bypassed. It does not protect private data, grant repository access, synchronize reports, or publish edits. Guest learning remains open. A secure shared admin service would require a hosted backend, which is intentionally outside this update.
 
-The progress page exports core learning records. **Reading & offline → Export tools data** separately exports preferences, roadmap, challenge attempts, feedback, and editorial drafts; restoring this tools backup replaces the corresponding local records. Login sessions are excluded. No reports are sent automatically.
+The progress page exports core learning records. **Reading & offline → Export tools data** separately exports preferences, roadmap, challenge attempts, and feedback; restoring this tools backup replaces the corresponding local records. Legacy editorial records from older backups remain exportable for compatibility. No reports are sent automatically.
 
 For the code audit evidence and its limits, see [CONTENT_REVIEW.md](CONTENT_REVIEW.md).
 
@@ -237,7 +235,6 @@ flowchart TB
             Worker["Browser Web Worker: solution execution"]
             Recall["Assessments and spaced revision"]
             Tools["Roadmap, glossary, challenges, reading settings"]
-            Editorial["Local demo admin, reports and correction drafts"]
             Offline["Opt-in service worker: public lesson cache"]
             Projects["Hands-on project workspace"]
             Local[("Origin-scoped localStorage")]
@@ -259,10 +256,8 @@ flowchart TB
     Browser --> Arena
     Browser --> Recall
     Browser --> Tools
-    Browser --> Editorial
     Browser --> Offline
     Tools --> Local
-    Editorial --> Local
     Browser --> Projects
     Arena <-->|"Messages and results"| Worker
     Reader --> Local
@@ -292,7 +287,7 @@ flowchart TB
 | Visual engine | Build and display stepwise traces, state tables, diagrams, and prediction controls | `visual-engine.js`, `extended-visuals.js`, `rich-visuals.js` |
 | Practice runner | Manage problem selection, drafts, test cases, worker execution, and result reporting | `learning.js`, `practice-expansion.js`, `practice-additional.js` |
 | Assessment and revision | Retain answers, grade submitted assessments, and schedule later recall | `assessment-engine.js` |
-| Learning and editorial tools | Guest/admin modes, roadmap, glossary, feedback, challenges, reading preferences, and separate tools backup | `experience.js`, `experience.css` |
+| Learning tools and navigation | Transparent collapsible menu, guest access, roadmap, glossary, feedback, challenges, reading preferences, and separate tools backup | `experience.js`, `experience.css` |
 | Offline and publication | Generate a content-versioned public cache and allowlisted static artifact; validate before Actions deployment | `build-site.cjs`, `sw.js`, `.github/workflows/pages.yml` |
 | Recovery | Validate, preview, merge, and restore exported browser learning records | `platform.js` |
 | Project client | Send bounded requests to the local API and save experiment notebooks | `projects.js` |

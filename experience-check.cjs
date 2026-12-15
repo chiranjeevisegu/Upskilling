@@ -6,16 +6,18 @@ for(const file of [...html.matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]))new 
 const run=s=>w.eval(s),click=s=>{assert.ok(d.querySelector(s),s);d.querySelector(s).click()},submit=s=>d.querySelector(s).dispatchEvent(new w.Event('submit',{cancelable:true,bubbles:true}));
 async function main(){
  assert.match(d.querySelector('.profile').textContent,/Guest mode/);
- for(const view of ['roadmap','glossary','settings','admin','challenges']){run(`go('${view}')`);assert.equal(w.location.hash,'#/'+view);assert.ok(!d.querySelector('#page').textContent.includes('undefined'));assert.equal(d.querySelectorAll('[data-tool-view]').length,5);}
+ assert.equal(d.querySelector('#navigation-drawer').hidden,true);
+ click('#menu-toggle');assert.equal(d.querySelector('#navigation-drawer').hidden,false);assert.equal(d.querySelector('#menu-toggle').getAttribute('aria-expanded'),'true');assert.equal(d.activeElement.id,'menu-close');
+ assert.equal(d.querySelector('[data-tool-view="admin"]'),null);assert.equal(run('typeof verifyAdmin'),'undefined');
+ d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));assert.equal(d.querySelector('#navigation-drawer').hidden,true);assert.equal(d.activeElement.id,'menu-toggle');
+ click('#menu-toggle');click('[data-tool-view="glossary"]');assert.equal(w.location.hash,'#/glossary');assert.equal(d.querySelector('#navigation-drawer').hidden,true);
+ for(const view of ['roadmap','glossary','settings','challenges']){run(`go('${view}')`);assert.equal(w.location.hash,'#/'+view);assert.ok(!d.querySelector('#page').textContent.includes('undefined'));assert.equal(d.querySelectorAll('[data-tool-view]').length,4);}
  run("go('glossary')");const search=d.querySelector('#glossary-search');search.value='amortized cost';search.dispatchEvent(new w.Event('input'));assert.equal(d.querySelectorAll('.glossary-entry:not([hidden])').length,1);
  search.value='unfindable';search.dispatchEvent(new w.Event('input'));assert.equal(d.querySelector('#glossary-empty').hidden,false);
  run("go('settings')");d.querySelector('[name=theme]').value='dark';d.querySelector('[name=size]').value='21';submit('#reader-form');assert.equal(d.documentElement.dataset.theme,'dark');assert.equal(d.documentElement.style.getPropertyValue('--reader-size'),'21px');
  run("go('roadmap')");d.querySelector('[name=track]').value='dsa';submit('#roadmap-form');assert.equal(JSON.parse(w.localStorage.getItem('forma-roadmap')).track,'dsa');assert.match(d.querySelector('#page').textContent,/Prerequisites/);
  run("openLesson('system',0)");click('[data-tab="Code & analysis"]');assert.match(d.querySelector('#lesson-article').textContent,/Illustrative/);
  d.querySelector('#chapter-feedback [name=message]').value='<script>alert(1)</script> reproducible error';submit('#chapter-feedback');assert.equal(JSON.parse(w.localStorage.getItem('forma-feedback')).length,1);assert.match(d.querySelector('#feedback-issue').href,/%3Cscript%3E/);
- run("go('admin')");assert.equal(await run("verifyAdmin('admin','invalid-password')"),false);assert.equal(await run("verifyAdmin('guest','invalid-password')"),false);
- w.sessionStorage.setItem('forma-admin-until',String(Date.now()+60000));run('render()');assert.ok(d.querySelector('#editor-form'));assert.equal(d.querySelector('#page script'),null);d.querySelector('[name=notes]').value='Check complexity assumptions against source.';submit('#editor-form');assert.equal(JSON.parse(w.localStorage.getItem('forma-editorial')).length,1);
- w.sessionStorage.setItem('forma-admin-until','1');submit('#editor-form');assert.ok(d.querySelector('#admin-login'));assert.equal(JSON.parse(w.localStorage.getItem('forma-editorial')).length,1);
  run("go('challenges')");assert.equal(d.querySelectorAll('.debug-form').length,6);d.querySelector('[data-challenge="0"] [value="0"]').checked=true;submit('[data-challenge="0"]');assert.match(d.querySelector('.debug-result').textContent,/Correct/);assert.ok(JSON.parse(w.localStorage.getItem('forma-challenges'))[0].correct);
  const sw=fs.readFileSync('sw.js','utf8');assert.match(sw,/url.origin!==scope.origin/);assert.match(sw,/url.search/);assert.ok(!sw.includes('labs/server'));
  const files=[...html.matchAll(/(?:src|href)="([^"#:]+\.(?:js|css))"/g)].map(m=>m[1]);for(const f of files)assert.ok(fs.existsSync(f),'Local asset exists: '+f);
@@ -38,6 +40,6 @@ async function main(){
   assert.equal(gridCost(grid),brute(0,0),'Grid DP vs exhaustive paths');
  }
  console.log('PASS: 300 deterministic independent algorithm-oracle comparisons and malformed tools-backup rejection');
- console.log('PASS: guest/admin expiry, safe feedback, roadmap, glossary, reading preferences, debugging, offline scope, local asset links');dom.window.close();
+ console.log('PASS: guest access, safe feedback, roadmap, glossary, reading preferences, debugging, offline scope, local asset links');dom.window.close();
 }
 main().catch(e=>{console.error(e);dom.window.close();process.exitCode=1});
