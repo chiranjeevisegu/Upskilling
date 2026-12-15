@@ -1,0 +1,289 @@
+<div align="center">
+
+# Upskilling · Forma
+
+### Understand the concept. Watch it work. Build it yourself.
+
+A visual learning platform for **Data Structures & Algorithms** and **System Design**, with a beginner path, executable practice, assessments, and local engineering projects.
+
+[Get started](#quick-start) · [Explore the curriculum](#curriculum) · [Run the projects](#hands-on-projects) · [Verify the platform](#testing)
+
+</div>
+
+---
+
+## What is Forma?
+
+Forma brings explanations, worked examples, visual execution, coding practice, and revision into one browser-based workspace. Start with programming and networking fundamentals, follow either learning track, and apply the ideas through real local HTTP and SQLite projects.
+
+The frontend uses plain HTML, CSS, and JavaScript. It runs without a frontend build step. Learning records stay in your browser and can be exported to a validated backup file.
+
+## At a glance
+
+| Learning resource | Included |
+| --- | ---: |
+| Chapters | **65** |
+| Beginner foundations | **7** |
+| System Design chapters | **24** |
+| DSA chapters | **34** |
+| Teaching sections | **390** |
+| Chapter visual experiences | **65** |
+| Exercises with explained solutions | **131** |
+| Study knowledge-check questions | **156** |
+| Executable JavaScript problems | **92** |
+| Declared coding test cases | **358** |
+| Executable local projects | **6** |
+
+The authored teaching material contains approximately **42,750 words**, excluding implementation code, quiz text, and visual captions. These figures are checked against the course data by the verification scripts.
+
+## Quick start
+
+### Requirements
+
+- **Node.js 24 or newer** and npm for tests and executable projects.
+- **Python 3**, available as `python`, for the bundled static-server command.
+- A modern browser.
+
+### 1. Clone and install
+
+```sh
+git clone https://github.com/chiranjeevisegu/Upskilling.git
+cd Upskilling
+npm ci
+```
+
+### 2. Start the learning website
+
+```sh
+npm start
+```
+
+Open **[http://127.0.0.1:3000](http://127.0.0.1:3000)**.
+
+### 3. Start the optional project backend
+
+Keep the website running. In a second terminal in the same directory:
+
+```sh
+npm run labs
+```
+
+The project service runs at **http://127.0.0.1:9000**. Open **Hands-on projects** in the website and select **Connect local lab**.
+
+Reading lessons, using visual models, practicing code, taking assessments, and saving browser progress do not require the project backend.
+
+> If Python is installed as `python3`, serve the frontend with `python3 -m http.server 3000 --bind 127.0.0.1` instead of `npm start`.
+
+## A learning workflow that goes beyond reading
+
+1. **Understand:** read prerequisites, objectives, detailed explanations, and common mistakes.
+2. **Trace:** change visual inputs, advance execution, and inspect state and highlighted pseudocode.
+3. **Predict:** write the next expected state change before revealing it.
+4. **Implement:** solve a related problem and run its test cases.
+5. **Explain:** attempt exercises before opening hints and worked solutions.
+6. **Assess:** submit a separate assessment before viewing its explanations.
+7. **Revisit:** follow a spaced revision plan and return to weak topics.
+8. **Build:** record experiments, failures, and tradeoffs in a hands-on project notebook.
+
+Reading completion, quiz answers, coding results, and delayed recall are separate signals. The platform does not treat a checked chapter as proof of mastery.
+
+## Curriculum
+
+### Start from scratch · 7 chapters
+
+Variables, decisions and loops; functions and references; recursion and debugging; mathematics for algorithms and capacity; terminal and Git workflows; SQL fundamentals; networking fundamentals.
+
+### Data Structures & Algorithms · 34 chapters
+
+| Area | Topics |
+| --- | --- |
+| Foundations | Complexity, arrays and strings, hash maps, linked lists, stacks and queues |
+| Search and sorting | Binary search, insertion sort, merge sort, three-way quicksort, heap sort, stability and invariants |
+| Trees and priority | Binary trees, BSTs, heaps, AVL rotations, balanced insertion and deletion |
+| Graphs | BFS/DFS, shortest paths, topological ordering, SCCs, Bellman–Ford, negative cycles, DSU and spanning trees |
+| Problem-solving patterns | Backtracking, greedy interval scheduling, dynamic programming |
+| Dedicated DP lessons | 0/1 knapsack, subsequences and edit distance, obstacle grids, interval DP and matrix chains |
+| Advanced structures | Tries, Fenwick trees, segment trees, lazy range additions |
+| Representation and strings | Matrices, bit operations, number theory, KMP and overlapping matches |
+
+### System Design · 24 chapters
+
+| Area | Topics |
+| --- | --- |
+| Request and performance foundations | Web requests, latency, throughput, concurrency, load balancing |
+| Data systems | Caching, databases and indexes, replication, consistency, partitioning, queues and streams |
+| Contracts and reliability | API design, authorization boundaries, idempotency, observability, recovery |
+| Architecture studies | URL shortener and chat platform |
+| Distributed coordination | Rate limits, consensus, leader election, distributed transactions and sagas |
+| Production operations | Storage internals and WAL, isolation anomalies, service boundaries, schema migrations |
+| Delivery and scale | CDNs and object storage, search indexes, canary deployments, multi-region recovery, cost estimation |
+
+Each chapter includes a visual experience. Some use editable algorithm traces or live state models; others use guided architecture diagrams with explicit assumptions.
+
+## Visual and interactive learning
+
+- **Execution controls:** step forward/back, restart, and automatic playback.
+- **State inspection:** arrays, pointers, maps, queues, call stacks, DP tables, graph frontiers, and lazy tags.
+- **Prediction mode:** commit a prediction before seeing the next step.
+- **Algorithm experiments:** sorting, binary search, sliding windows, heaps, graph traversal, DP, KMP, tries, DSU, and range queries.
+- **System experiments:** cache hits/misses, invalidation, replication lag, queue growth, shard routing, token budgets, capacity limits, and cost models.
+- **Worked reasoning:** invariants, complexity, failure modes, and edge cases accompany the visual models.
+
+## Practice, assessments, and revision
+
+### Coding arena
+
+The arena contains **92 progressive JavaScript problems**, difficulty filters, concept search, hints, saved drafts, reference solutions, and sample/variation cases.
+
+Solutions execute in a browser worker with a two-second time limit. Leaving a problem cancels its active worker. Selected problems also check that the input remains unchanged when the contract requires it. Reference analyses distinguish straightforward correctness baselines from more efficient target approaches.
+
+### Assessments
+
+Study quizzes explain answers immediately. Separate assessments retain answers and withhold explanations until submission. Mixed assessments combine fresh numeric scenarios with concept recall, and weak-topic selection uses previous results.
+
+### Spaced revision
+
+Successful recall on separate days advances a **1 / 3 / 7 / 14 / 30-day** schedule. Repeating within 20 hours does not advance the interval. The revision page highlights due concepts and unsuccessful coding attempts.
+
+Passing before opening a practice reference is recorded separately from a reference-assisted attempt. This is a local study signal, not a proctored credential.
+
+## Hands-on projects
+
+These projects use the actual Node HTTP service and persistent SQLite database, rather than only browser simulations.
+
+| Project | What you can test |
+| --- | --- |
+| Cache-backed product API | Database versus cache reads, expiry, versioned writes, invalidation, and source-load metrics |
+| Token-bucket limiter | Burst capacity, timed refill, independent actor budgets, and HTTP 429 responses |
+| Durable job queue | Stable operation keys, payload conflicts, retries, dead jobs, persisted results, and restart recovery |
+| URL shortener | Durable mappings, HTTP redirects, input validation, and queued click analytics |
+| Chat history | Development sessions, stable client message ids, retry deduplication, and reconnect cursors |
+| Reliability experiments | Bounded concurrency, injected latency/errors, percentile measurements, and release decisions |
+
+Each project includes milestones, a failure exercise, a review checklist, and an automatically saved experiment notebook.
+
+For setup, endpoint behavior, persistence, and restart semantics, read **[labs/README.md](labs/README.md)**.
+
+Run a bounded synthetic benchmark after starting the backend:
+
+```sh
+npm run bench
+```
+
+The harness targets the loopback project service. Its results describe that local workload, not production or cloud capacity.
+
+## Progress, privacy, and backups
+
+Bookmarks, notes, completion markers, drafts, assessments, revision schedules, and project notebooks are stored in the current browser.
+
+From **My progress**, you can:
+
+- Download a JSON backup.
+- Preview a backup before importing.
+- Merge recovered records while keeping existing notes and drafts by default.
+- Explicitly choose to replace matching records.
+
+The importer checks the format, supported keys, record shapes, object keys, and size limits. There is no account-based cloud sync.
+
+Project data is stored in `labs/study.sqlite`. SQLite files and dependencies are excluded from version control. Cache entries, token budgets, development sessions, and runtime metrics reset when the backend restarts.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Learner[Browser workspace] --> Lessons[Course content and reader]
+    Learner --> Visuals[Visual models and traces]
+    Learner --> Worker[Browser coding worker]
+    Learner --> Assessments[Assessments and revision]
+    Lessons --> Local[Browser local storage]
+    Assessments --> Local
+    Local <--> Backup[Validated JSON backup]
+    Learner --> Projects[Project workspace]
+    Projects --> API[Local Node HTTP API :9000]
+    API --> SQLite[(SQLite WAL)]
+    API --> Runtime[Cache, limiter and worker state]
+```
+
+**Frontend:** HTML, CSS, and browser JavaScript, with hash-based navigation and no build step.  
+**Project backend:** Node.js built-in HTTP, crypto, and SQLite modules.  
+**Development tooling:** jsdom, Node assertions, VM contexts, and worker threads.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm start` | Serve the frontend on port 3000 |
+| `npm run labs` | Start the local project backend on port 9000 |
+| `npm run bench` | Run the bounded loopback benchmark |
+| `npm run check` | Check content integrity and reference implementations |
+| `npm test` | Run all content, interaction, platform, algorithm, and persistent-backend checks |
+
+## Testing
+
+```sh
+npm test
+```
+
+| Suite | Coverage |
+| --- | --- |
+| `verify.cjs` | Course structure, reader views, reference solutions, and core trace results |
+| `interaction-check.cjs` | Every chapter visual, lesson navigation, saved state, input validation, coding workers, cancellation, and mutation contracts |
+| `platform-check.cjs` | Prediction mode, assessment submission, delayed recall, filters, project UI/API integration, and backup recovery |
+| `algorithm-check.cjs` | 1,000 AVL mutation sequences and 1,000 range-update/query sequences checked against structural invariants and plain references |
+| `labs/check.cjs` | Cache, limits, retries, idempotency, redirects, chat, validation, and on-disk SQLite restart recovery |
+
+Desktop and phone-sized layouts, real browser workers, keyboard navigation, assessment behavior, and live project requests have also been exercised. See **[VALIDATION.md](VALIDATION.md)** for the verification record and its limits.
+
+## Repository map
+
+```text
+Upskilling/
+├── index.html                  # Frontend entry point
+├── app.js                      # Workspace shell and core curricula
+├── learning.js                 # Reader and coding arena
+├── platform.js                 # Navigation, backup, and feature integration
+├── assessment-engine.js        # Assessments and spaced revision
+├── projects.js                 # Executable-project UI
+├── *content*.js                # Authored course content
+├── *specializations*.js        # Dedicated topic lessons
+├── visual-engine.js            # Core visual models
+├── extended-visuals.js          # Additional traces
+├── rich-visuals.js              # Detailed state tables and trace logic
+├── practice-*.js               # Progressive problem bank
+├── *.css                       # Responsive interface styles
+├── labs/
+│   ├── server.cjs              # Local HTTP/SQLite project backend
+│   ├── benchmark.cjs           # Bounded loopback workload
+│   ├── check.cjs               # Persistent-backend checks
+│   └── README.md               # Project setup and experiments
+├── *check.cjs                  # Interaction and invariant suites
+├── verify.cjs                  # Content/reference verification
+└── VALIDATION.md               # Verification record
+```
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| `python` is not recognized | Install Python 3 on PATH, or use the documented `python3` alternative |
+| A port is already in use | Stop the previous local server before starting another instance on the same port |
+| Projects cannot connect | Start `npm run labs`, then select **Connect local lab** in the Projects workspace |
+| SQLite is unavailable | Use Node.js 24 or newer |
+| Progress differs in another browser | Export from the original browser and import the backup in the new one |
+| Fonts do not load offline | The interface falls back to system fonts; the optional Google Fonts request is not required for lessons |
+
+## Scope
+
+Forma is a local learning platform. The examples state their assumptions, and the projects expose real implementation behavior within a deliberately bounded development environment.
+
+- Visual models are teaching tools, not complete implementations of every distributed protocol.
+- The coding worker is a local practice runner, not a secure multi-user judge; sample cases cannot prove arbitrary correctness, complexity, or technique.
+- Chat uses HTTP send and cursor polling. Its selectable Alice/Bob identities are development fixtures, not production identity verification.
+- Assessments and completion markers guide study; they do not certify professional competence.
+- The frontend can be statically hosted, but executable projects still require the separately running local backend. This repository does not automatically deploy itself.
+
+## Contributing
+
+For a useful improvement, include a reproducible problem, the relevant lesson or feature, and the expected behavior. For code changes, run `npm test`. For teaching content, check the explanation, assumptions, example trace, implementation, and exercise answers together.
+
+Further-reading references are linked within the lessons. Explanations, examples, and visual models are authored for this project.

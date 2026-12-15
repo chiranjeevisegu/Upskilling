@@ -1,0 +1,5 @@
+node_modules/
+*.log
+labs/*.sqlite
+labs/*.sqlite-wal
+labs/*.sqlite-shm

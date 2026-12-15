@@ -1,0 +1,54 @@
+/* Local-only executable capstone backend. Requires Node 24+. */
+const http=require('node:http');
+const {DatabaseSync}=require('node:sqlite');
+const {randomBytes,createHash}=require('node:crypto');
+const {performance}=require('node:perf_hooks');
+const fs=require('node:fs');
+const path=require('node:path');
+function createLab(options={}){
+ const filename=options.database||path.join(__dirname,'study.sqlite');
+ const db=new DatabaseSync(filename);db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000;');
+ db.exec(`CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY,price INTEGER NOT NULL CHECK(price>=0),version INTEGER NOT NULL);INSERT OR IGNORE INTO products VALUES(1,20,1);
+ CREATE TABLE IF NOT EXISTS jobs(id INTEGER PRIMARY KEY AUTOINCREMENT,key TEXT UNIQUE NOT NULL,payload TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'queued',attempts INTEGER NOT NULL DEFAULT 0,result TEXT,created INTEGER NOT NULL);
+ CREATE TABLE IF NOT EXISTS links(code TEXT PRIMARY KEY,destination TEXT NOT NULL,clicks INTEGER NOT NULL DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY AUTOINCREMENT,client_id TEXT NOT NULL,user TEXT NOT NULL,body TEXT NOT NULL,created INTEGER NOT NULL,UNIQUE(user,client_id));
+ UPDATE jobs SET state='queued' WHERE state='running';`);
+ const cache=new Map(),buckets=new Map(),sessions=new Map();let timer=null,busy=false,closed=false;
+ const metrics={requests:0,errors:0,cacheHits:0,cacheMisses:0,databaseReads:0,accepted:0,rejected:0,queueDone:0};
+ const readProduct=()=>{const cached=cache.get(1);if(cached&&cached.expire>performance.now()){metrics.cacheHits++;return{...cached.value,source:'cache'}}metrics.cacheMisses++;metrics.databaseReads++;const value=db.prepare('SELECT * FROM products WHERE id=1').get();cache.set(1,{value,expire:performance.now()+3000});return{...value,source:'database'}};
+ const allow=actor=>{const now=performance.now();let b=buckets.get(actor)||{tokens:5,last:now};b.tokens=Math.min(5,b.tokens+(now-b.last)/1000*2);b.last=now;const accepted=b.tokens>=1;if(accepted){b.tokens--;metrics.accepted++}else metrics.rejected++;buckets.set(actor,b);if(buckets.size>500)buckets.delete(buckets.keys().next().value);return{accepted,tokens:b.tokens,capacity:5,refillPerSecond:2}};
+ function processOne(){if(busy||closed)return;const job=db.prepare("SELECT * FROM jobs WHERE state='queued' ORDER BY id LIMIT 1").get();if(!job)return;busy=true;db.prepare("UPDATE jobs SET state='running',attempts=attempts+1 WHERE id=? AND state='queued'").run(job.id);try{const payload=JSON.parse(job.payload);if(payload.failUntil>=job.attempts+1)throw Error('Injected retryable job failure');db.exec('BEGIN IMMEDIATE');if(payload.kind==='click')db.prepare('UPDATE links SET clicks=clicks+1 WHERE code=?').run(payload.code);const result=payload.kind==='click'?'click recorded':String(payload.text||'').toUpperCase();db.prepare("UPDATE jobs SET state='done',result=? WHERE id=?").run(result,job.id);db.exec('COMMIT');metrics.queueDone++;}catch(error){try{db.exec('ROLLBACK')}catch{}db.prepare('UPDATE jobs SET state=?,result=? WHERE id=?').run(job.attempts+1>=3?'dead':'queued',error.message,job.id)}finally{busy=false}}
+ function enqueue(key,payload){const encoded=JSON.stringify(payload),old=db.prepare('SELECT * FROM jobs WHERE key=?').get(key);if(old){if(old.payload!==encoded){const error=Error('Same idempotency key with different content');error.status=409;throw error}return{...old,replayed:true}}const result=db.prepare('INSERT INTO jobs(key,payload,created) VALUES(?,?,?)').run(key,encoded,Date.now());return db.prepare('SELECT * FROM jobs WHERE id=?').get(result.lastInsertRowid)}
+ const body=async req=>{let text='';for await(const chunk of req){text+=chunk;if(Buffer.byteLength(text)>16000){const e=Error('Body too large');e.status=413;throw e}}try{const value=text?JSON.parse(text):{};if(value===null||typeof value!=='object'||Array.isArray(value))throw Error();return value}catch{const e=Error('A JSON object body is required');e.status=400;throw e}};
+ const auth=req=>{const raw=req.headers.authorization||'',token=raw.startsWith('Bearer ')?raw.slice(7):'',s=sessions.get(token);if(!s||s.expires<Date.now()){const e=Error('Development session required');e.status=401;throw e}return s.user};
+ const bounded=(value,max)=>typeof value==='string'&&value.length>0&&value.length<=max;
+ const handler=async(req,res)=>{
+  const start=performance.now(),url=new URL(req.url,'http://127.0.0.1');metrics.requests++;
+  const origin=req.headers.origin;
+  if(origin&&origin!=='null'&&!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)){res.writeHead(403,{'Content-Type':'application/json'});res.end('{"error":"Local development origin required"}');return}
+  if(origin)res.setHeader('Access-Control-Allow-Origin',origin);
+  res.setHeader('Vary','Origin');res.setHeader('Access-Control-Allow-Headers','Content-Type,Authorization,X-Study-Actor');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');res.setHeader('Cache-Control','no-store');
+  const send=(status,value)=>{res.statusCode=status;res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('X-Lab-Duration-Ms',(performance.now()-start).toFixed(2));res.end(JSON.stringify(value))};
+  try{
+   if(req.method==='OPTIONS'){res.writeHead(204);res.end();return}
+   if(req.method==='GET'&&url.pathname==='/api/health')return send(200,{ok:true,service:'Forma local capstones',storage:'SQLite WAL',scope:'loopback-only development identities; no production authentication claim'});
+   if(req.method==='GET'&&url.pathname==='/api/metrics')return send(200,{...metrics,queue:db.prepare('SELECT state,COUNT(*) AS count FROM jobs GROUP BY state').all()});
+   if(req.method==='GET'&&url.pathname==='/api/product')return send(200,readProduct());
+   if(req.method==='POST'&&url.pathname==='/api/product'){const b=await body(req);if(!Number.isInteger(b.price)||b.price<0||b.price>100000) return send(400,{error:'price must be an integer in [0,100000]'});db.prepare('UPDATE products SET price=?,version=version+1 WHERE id=1').run(b.price);cache.delete(1);return send(200,{updated:true,invalidated:true})}
+   if(req.method==='POST'&&url.pathname==='/api/limit'){const actor=String(req.headers['x-study-actor']||'learner').slice(0,64),result=allow(actor);if(!result.accepted)res.setHeader('Retry-After','1');return send(result.accepted?200:429,result)}
+   if(req.method==='POST'&&url.pathname==='/api/jobs'){const b=await body(req);if(!bounded(b.key,100)||!bounded(b.text,500)||!Number.isInteger(b.failUntil??0)||b.failUntil<0||b.failUntil>3)return send(400,{error:'Provide key, text, and optional failUntil=0..3'});return send(202,enqueue(b.key,{kind:'uppercase',text:b.text,failUntil:b.failUntil||0}))}
+   if(req.method==='GET'&&url.pathname==='/api/jobs')return send(200,db.prepare('SELECT * FROM jobs ORDER BY id DESC LIMIT 30').all());
+   if(req.method==='POST'&&url.pathname==='/api/links'){const b=await body(req);let dest;try{dest=new URL(b.destination)}catch{return send(400,{error:'A valid destination URL is required'})}if(!['http:','https:'].includes(dest.protocol)||dest.username||dest.password||dest.href.length>2000)return send(400,{error:'Use an HTTP(S) destination without credentials'});let code;for(let tries=0;tries<5;tries++){code=randomBytes(5).toString('base64url');try{db.prepare('INSERT INTO links(code,destination) VALUES(?,?)').run(code,dest.href);break}catch(e){if(tries===4)throw e}}return send(201,{code,destination:dest.href,path:'/r/'+code})}
+   if(req.method==='GET'&&url.pathname==='/api/links')return send(200,db.prepare('SELECT * FROM links ORDER BY rowid DESC LIMIT 20').all());
+   if(req.method==='GET'&&url.pathname.startsWith('/r/')){const code=url.pathname.slice(3),link=db.prepare('SELECT * FROM links WHERE code=?').get(code);if(!link)return send(404,{error:'Link not found'});enqueue('click-'+randomBytes(12).toString('hex'),{kind:'click',code});res.writeHead(302,{Location:link.destination,'Cache-Control':'no-store'});res.end();return}
+   if(req.method==='POST'&&url.pathname==='/api/session'){const b=await body(req);if(!['Alice','Bob'].includes(b.user))return send(400,{error:'Choose Alice or Bob, the two explicit development identities'});const token=randomBytes(24).toString('base64url');sessions.set(token,{user:b.user,expires:Date.now()+3600000});if(sessions.size>200)sessions.delete(sessions.keys().next().value);return send(200,{token,user:b.user,notice:'Development identity selection is not production identity verification.'})}
+   if(req.method==='POST'&&url.pathname==='/api/messages'){const user=auth(req),b=await body(req);if(!bounded(b.clientId,100)||!bounded(b.text,500))return send(400,{error:'Provide clientId and text'});const old=db.prepare('SELECT * FROM messages WHERE user=? AND client_id=?').get(user,b.clientId);if(old){if(old.body!==b.text)return send(409,{error:'Message id reused with different content'});return send(200,{...old,replayed:true})}const result=db.prepare('INSERT INTO messages(client_id,user,body,created) VALUES(?,?,?,?)').run(b.clientId,user,b.text,Date.now());return send(201,db.prepare('SELECT * FROM messages WHERE id=?').get(result.lastInsertRowid))}
+   if(req.method==='GET'&&url.pathname==='/api/messages'){auth(req);const after=Number(url.searchParams.get('after')||0);if(!Number.isSafeInteger(after)||after<0)return send(400,{error:'after must be a nonnegative integer cursor'});return send(200,db.prepare('SELECT * FROM messages WHERE id>? ORDER BY id LIMIT 100').all(after))}
+   if(req.method==='GET'&&url.pathname==='/api/work'){const delay=Math.min(1000,Math.max(0,Number(url.searchParams.get('delay'))||0)),failEvery=Math.min(100,Math.max(0,Math.floor(Number(url.searchParams.get('failEvery'))||0))),sequence=metrics.requests;await new Promise(r=>setTimeout(r,delay));if(failEvery&&sequence%failEvery===0){metrics.errors++;return send(503,{error:'Injected study failure',sequence})}return send(200,{ok:true,sequence,delay})}
+   send(404,{error:'Unknown local lab route'});
+  }catch(error){metrics.errors++;if(!res.headersSent)send(error.status||500,{error:error.status?error.message:'Local lab operation failed; inspect the service console'});else res.end();}
+ };
+ return{handler,db,metrics,processOne,startWorker(){timer??=setInterval(processOne,200)},close(){closed=true;clearInterval(timer);db.close()}};
+}
+if(require.main===module){const lab=createLab();const port=Number(process.env.FORMA_LAB_PORT)||9000;const server=http.createServer(lab.handler);server.listen(port,'127.0.0.1',()=>{lab.startWorker();console.log(`Forma executable labs: http://127.0.0.1:${port}\nSQLite data: labs/study.sqlite\nDevelopment-only identities; keep this service on loopback.`)});const stop=()=>server.close(()=>{lab.close();process.exit(0)});process.on('SIGINT',stop);process.on('SIGTERM',stop)}
+module.exports={createLab};

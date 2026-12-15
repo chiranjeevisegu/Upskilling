@@ -1,0 +1,61 @@
+let masteryStore=safeRead('forma-mastery',{});
+let examStore=safeRead('forma-exams',{history:[],active:null});
+let codeStore=safeRead('forma-code-results',{});
+const REVIEW_DAYS=[1,3,7,14,30];
+function validChapter(id){const[t,raw]=String(id).split('-');return !!(tracks[t]&&/^\d+$/.test(raw)&&COURSE[t][+raw]);}
+function scheduleReview(id,correct,now=Date.now()){
+ if(!validChapter(id))return;
+ const old=masteryStore[id]||{stage:0,attempts:0,correct:0,due:0,last:0};
+ const eligible=!old.last||now-old.last>=20*3600000;
+ const stage=correct?(eligible?Math.min(old.stage+1,REVIEW_DAYS.length):old.stage):0;
+ masteryStore[id]={stage,attempts:old.attempts+1,correct:old.correct+(correct?1:0),last:eligible||!correct?now:old.last,due:eligible||!correct?now+REVIEW_DAYS[Math.max(0,stage-1)]*86400000:old.due};
+ safeWrite('forma-mastery',masteryStore);
+}
+function recordCodingResult(name,rows){
+ const p=problems[name],old=codeStore[name]||{attempts:0,passes:0,referenceViewed:false};const passed=rows.length>0&&rows.every(r=>r.ok);
+ codeStore[name]={...old,attempts:old.attempts+1,passes:old.passes+(passed?1:0),lastPassed:passed,lastAt:Date.now(),unassistedPass:old.unassistedPass||(passed&&!old.referenceViewed),caseCount:rows.length};safeWrite('forma-code-results',codeStore);
+}
+function markReferenceViewed(name){codeStore[name]={...(codeStore[name]||{attempts:0,passes:0}),referenceViewed:true};safeWrite('forma-code-results',codeStore);}
+function shuffle(items){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;}
+function scenarioQuestion(track,index,prompt,answer,distractors,explanation){const values=shuffle([answer,...distractors].map(String));return{chapter:`${track}-${index}`,prompt,options:values,correct:values.indexOf(String(answer)),explanation,variant:'Fresh numeric scenario'};}
+function freshScenarios(){
+ const n=3+Math.floor(Math.random()*7),k=2+Math.floor(Math.random()*4),rate=100*(1+Math.floor(Math.random()*8)),ms=20*(1+Math.floor(Math.random()*6)),hit=60+Math.floor(Math.random()*4)*10;
+ return[
+ scenarioQuestion('dsa',0,`How many i<j index pairs exist among ${n} distinct positions?`,n*(n-1)/2,[n*n,n],`The unordered distinct-index count is n(n−1)/2 = ${n*(n-1)/2}.`),
+ scenarioQuestion('dsa',0,`A loop doubles i from 1 while i < ${2**n}. How many body iterations occur?`,n,[2**n,n+1],`The visited values are 2⁰ through 2^${n-1}; there are ${n} iterations.`),
+ scenarioQuestion('dsa',1,`An array has length ${n+k}. How many windows of exactly ${k} consecutive values exist?`,n+1,[n,n+k],`For valid k, window count is length−k+1 = ${n+1}.`),
+ scenarioQuestion('dsa',1,`For [${n}, -2, ${k}], what is the sum of the half-open range [1,3)?`,k-2,[n+k-2,k],`Indices 1 and 2 contribute −2+${k}=${k-2}.`),
+ scenarioQuestion('dsa',5,`What is lowerBound([1,${n},${n},${n+2}], ${n})?`,1,[2,3],'The first qualifying position is index 1, including duplicate matches.'),
+ scenarioQuestion('dsa',10,`How many subsets does a set with ${n} distinct elements have?`,2**n,[n*n,2*n],`Each element has include/exclude choices, giving 2^${n}.`),
+ scenarioQuestion('dsa',11,`For unlimited coins [1,3,4], minimum coins for amount 6 equals:`,2,[3,6],'Two threes beat greedy 4+1+1.'),
+ scenarioQuestion('dsa',14,`Start with ${n+2} DSU components. After ${Math.min(k,n+1)} successful unions, how many remain?`,n+2-Math.min(k,n+1),[n+2,n+2+k],'Each successful union merges exactly two components, reducing the count by one.'),
+ scenarioQuestion('system',1,`At ${rate} req/s and ${ms} ms average response time, estimate stable average in-flight requests.`,rate*ms/1000,[rate*ms,rate/(ms/1000)],`Convert milliseconds to seconds: ${rate}×${ms/1000}=${rate*ms/1000}.`),
+ scenarioQuestion('system',2,`There are ${k} servers of 100 req/s each, with a shared database capped at 250 req/s. What is nominal total capacity?`,Math.min(k*100,250),[k*100+250,Math.max(k*100,250)],'The narrowest required dependency caps this simplified pipeline.'),
+ scenarioQuestion('system',3,`Cache lookup costs 2 ms; a miss adds a 40 ms DB read. With ${hit}% hits, expected time in this model is:`,(2+(1-hit/100)*40).toFixed(1)+' ms',[(hit/100*40).toFixed(1)+' ms','2.0 ms'],`A cache lookup is paid on every request, plus database cost for misses: 2+(1−${hit/100})×40.`),
+ scenarioQuestion('system',5,`A majority group has ${2*k+1} members. How many votes form a majority?`,k+1,[k,2*k+1],`More than half of ${2*k+1} is ${k+1}. A correct protocol still needs terms and log rules.`),
+ scenarioQuestion('system',7,`A queue receives ${n*10} jobs/tick and processes ${k*5} jobs/tick. How much does backlog grow per tick when positive?`,Math.max(0,n*10-k*5),[n*10+k*5,n*10],`Growth is arrivals minus service when demand exceeds processing: max(0,${n*10}−${k*5}).`),
+ scenarioQuestion('system',13,`A full token bucket has capacity ${k} and refill 2/s. How many one-token requests can pass immediately without elapsed time?`,k,[k+2,2*k],`Only the ${k} currently stored tokens can be spent; refill requires elapsed time.`),
+ scenarioQuestion('foundations',0,`Starting total=0, add only positive entries of [−${n},${k},0,3]. What is returned?`,k+3,[k+3-n,n+k+3],'Only the positive values contribute.'),
+ scenarioQuestion('foundations',3,`How many seconds are ${n*100} milliseconds?`,n/10,[n*100,n],'Divide milliseconds by 1000 to express seconds.')
+ ];
+}
+function startAssessment(scope='all',weakOnly=false){
+ let pool=freshScenarios();
+ for(const t of Object.keys(COURSE))for(let i=0;i<COURSE[t].length;i++)for(const q of COURSE[t][i].quiz){const order=shuffle(q[1].map((text,id)=>({text,id})));pool.push({chapter:`${t}-${i}`,prompt:q[0],options:order.map(x=>x.text),correct:order.findIndex(x=>x.id===q[2]),explanation:q[3],variant:'Concept recall'});}
+ if(scope!=='all')pool=pool.filter(q=>q.chapter.startsWith(scope+'-'));
+ const weak=new Set(Object.entries(masteryStore).filter(([,r])=>!r.stage||r.correct/r.attempts<.8).map(([id])=>id));if(weakOnly&&weak.size)pool=pool.filter(q=>weak.has(q.chapter));
+ const chosen=[],seen=new Set();for(const q of shuffle(pool.filter(q=>q.variant==='Fresh numeric scenario')).slice(0,6).concat(shuffle(pool.filter(q=>q.variant!=='Fresh numeric scenario')),shuffle(pool.filter(q=>q.variant==='Fresh numeric scenario')))){if(chosen.length===12)break;if(seen.has(q.chapter)&&chosen.length<6)continue;chosen.push(q);seen.add(q.chapter)}
+ examStore.active={id:'exam-'+Date.now(),scope,started:Date.now(),questions:shuffle(chosen),answers:{},submitted:false};safeWrite('forma-exams',examStore);go('assessments');
+}
+function submitAssessment(){
+ const a=examStore.active;if(!a||a.submitted)return;
+ if(a.questions.some((q,i)=>!Object.hasOwn(a.answers,i))){toast('Answer every question before submitting.');return}
+ const results=a.questions.map((q,i)=>({chapter:q.chapter,correct:a.answers[i]===q.correct}));
+ const score=results.filter(r=>r.correct).length;a.submitted=true;a.finished=Date.now();a.score=score;
+ const byChapter={};for(const r of results)(byChapter[r.chapter]??=[]).push(r.correct);for(const[id,answers]of Object.entries(byChapter))scheduleReview(id,answers.every(Boolean));
+ examStore.history.push({id:a.id,started:a.started,finished:a.finished,score,total:a.questions.length,scope:a.scope,results});examStore.history=examStore.history.slice(-100);safeWrite('forma-exams',examStore);render();
+}
+function assessmentPage(){
+ const a=examStore.active;return title('ASSESSMENT, THEN REVIEW','Test independent recall','Answers stay hidden until submission. These local assessments guide revision; they are not a professional certification.')+`<div class="panel"><div class="controls"><label>Track <select id="assessment-scope" class="secondary"><option value="all">Mixed curriculum</option><option value="foundations">Start from scratch</option><option value="dsa">DSA</option><option value="system">System Design</option></select></label><button class="primary" id="start-assessment">Start a 12-question assessment</button><button class="secondary" id="start-weak">Focus weak topics</button></div><p class="footnote">Starting another assessment replaces only the unfinished local session. Submitted results remain in history. Repeating within 20 hours does not advance the spaced-review interval.</p></div>${a?`<div class="assessment-header"><strong>${a.submitted?`${a.score} / ${a.questions.length} correct`:'Assessment in progress'}</strong><span>${a.submitted?'Submitted · explanations unlocked':'No answers revealed yet · session saves automatically'}</span></div>${a.questions.map((q,i)=>`<fieldset class="exam-question"><legend>${i+1}. ${esc(q.prompt)}</legend><small>${esc(q.variant)} · ${esc(tracks[q.chapter.split('-')[0]].name)}</small>${q.options.map((text,j)=>`<label class="exam-option ${a.submitted&&j===q.correct?'correct':''}"><input type="radio" name="exam-${i}" data-exam-question="${i}" value="${j}" ${a.answers[i]===j?'checked':''} ${a.submitted?'disabled':''}>${esc(text)}</label>`).join('')}${a.submitted?`<div class="quiz-explanation">${a.answers[i]===q.correct?'Correct. ':'Revisit this concept. '}${esc(q.explanation)}<br><button class="text-btn" data-open="${q.chapter.replace('-',':')}">Review the full lesson →</button></div>`:''}</fieldset>`).join('')}${!a.submitted?'<button class="primary" id="submit-assessment">Submit and review explanations →</button>':'<button class="primary" data-view="review">Open your revision plan →</button>'}`:'<div class="empty">Choose a track and start when you are ready. Try solving without notes.</div>'}<div class="section-head"><h2>Submitted history</h2></div><div class="panel">${examStore.history.length?examStore.history.slice().reverse().slice(0,10).map(r=>`<div class="lesson-row"><strong>${r.score}/${r.total}</strong><span>${esc(r.scope)} · ${new Date(r.finished).toLocaleDateString()}</span><small>${Math.round((r.finished-r.started)/60000)} min</small></div>`).join(''):'<p class="sub">Your first submitted assessment will appear here.</p>'}</div>`;
+}
+function reviewPage(){const now=Date.now(),due=Object.entries(masteryStore).filter(([id,r])=>validChapter(id)&&r.due<=now),pending=Object.entries(masteryStore).filter(([id,r])=>validChapter(id)&&r.due>now).sort((a,b)=>a[1].due-b[1].due),failed=problemOrder.filter(id=>codeStore[id]?.attempts&&!codeStore[id].lastPassed);return `${title('REMEMBER IT AFTER THE LESSON','Your revision plan','Review intervals grow after successful recall on separate days. Reading completion and demonstrated practice are tracked separately.')}<div class="stats">${stat('◷',due.length,'Recall reviews due')}${stat('✓',Object.values(codeStore).filter(r=>r.unassistedPass).length,'Code passed before reveal')}${stat('↻',pending.length,'Scheduled chapter reviews')}${stat('◇',failed.length,'Coding problems to revisit')}</div><div class="controls"><button class="primary" id="review-assessment">Assess weak topics</button><button class="secondary" data-view="practice">Practice a problem</button></div><div class="section-head"><h2>${due.length?'Due now':'Upcoming recall sessions'}</h2></div><div class="panel">${(due.length?due:pending.slice(0,12)).map(([id,r])=>{const[t,i]=id.split('-');return `<div class="lesson-row"><div><strong>${esc(tracks[t].chapters[+i][0])}</strong><small>Stage ${r.stage} · ${r.due<=now?'due now':new Date(r.due).toLocaleDateString()} · ${r.correct}/${r.attempts} recall answers</small></div><button class="text-btn" data-open="${t}:${i}">Revisit →</button></div>`}).join('')||'<p class="sub">Complete an assessment to build your first recall schedule. Until then, begin with a lesson and try its exercises.</p>'}</div><div class="section-head"><h2>Practice that needs another attempt</h2></div><div class="panel">${failed.slice(0,15).map(id=>`<div class="lesson-row"><div><strong>${esc(problems[id].title)}</strong><small>${codeStore[id].attempts} attempts · ${esc(problems[id].topic)}</small></div><button class="text-btn" data-practice="${id}">Try again →</button></div>`).join('')||'<p class="sub">No failed coding attempts are awaiting review.</p>'}</div><p class="footnote">“Passed before reveal” means the reference solution had not been opened in this workspace before a passing attempt. It is a study signal, not proof that no outside help was used.</p>`;}

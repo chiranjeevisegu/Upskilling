@@ -1,0 +1,38 @@
+# Verification record
+
+Edition: 15 December 2026. Counts are derived from the authored course objects, not manually populated dashboard claims.
+
+## Content and implementations
+
+- 65 chapters: 7 foundational, 24 System Design, 34 DSA.
+- 390 teaching sections and 455 reader-tab combinations.
+- 42,754 words in teaching material, worked examples, analyses, and solved exercises, excluding code, quizzes, and visual captions.
+- 131 solved exercises and 156 study-quiz questions.
+- 92 executable coding problems with 358 declared sample/variation test cases.
+- Reference implementations passed the declared cases.
+
+## Interaction and state
+
+`interaction-check.cjs` mounts each chapter's embedded and dedicated visual, advances traces, navigates all lesson tabs, checks notes/bookmarks/progress, applies inputs, tests validation, and runs every reference through the worker protocol. It also checks worker termination and rejection of input mutation where the contract forbids it.
+
+`platform-check.cjs` covers predicted-step reveal, actual algorithm results, hidden-until-submit assessment feedback, saved answers, idempotent submission, delayed-review progression, practice-reference tracking, filtering, backup validation and merge/overwrite, skip-link focus, and project UI integration with the real API handler.
+
+`algorithm-check.cjs` uses reproducible sequences of 1,000 AVL mutations and 1,000 range-update/query operations. It checks membership, ancestor bounds, stored heights, balance, lazy sums, empty intervals, and invalid bounds against plain reference structures.
+
+`labs/check.cjs` checks the actual Node request handler and on-disk SQLite recovery, including cache invalidation, rate rejection, queue retries, idempotency conflicts, interrupted-job recovery, redirects, click processing, chat sessions, message replay, reconnect cursors, validation, and injected failures.
+
+## Real-browser observations
+
+The in-app browser successfully loaded the live static site. The following were exercised through visible UI controls:
+
+- Desktop overview and detailed merge-sort reader.
+- Interactive sorting advancement and highlighted trace pseudocode.
+- A 390×844 phone viewport; the checked lesson and practice pages had no horizontal document overflow.
+- A real browser worker passed all four two-sum test cases.
+- Shift+Tab left the coding editor successfully.
+- Assessment radio groups were exposed in the accessibility tree and explanations remained hidden before submission.
+- Browser console had no unexpected errors during those learning checks.
+- The Projects screen connected to the real service on port 9000. Two product reads returned database then cache sources.
+- A bounded 12-request, concurrency-3 workload returned zero normal errors. Its injected-failure variant returned four errors, matching the declared every-third failure policy for that run.
+
+These are targeted checks, not exhaustive device, screen-reader, security, distributed-correctness, or production-performance certification. Development chat identities and local synthetic workloads retain their stated limits. See `README.md` and `labs/README.md` for the operating contract.
