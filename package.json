@@ -5,11 +5,15 @@
   "scripts": {
     "start": "python -u -m http.server 3000 --bind 127.0.0.1",
     "check": "node verify.cjs",
-    "test": "node verify.cjs && node interaction-check.cjs && node platform-check.cjs && node algorithm-check.cjs && node labs/check.cjs",
+    "test": "node verify.cjs && node interaction-check.cjs && node platform-check.cjs && node algorithm-check.cjs && node labs/check.cjs && node experience-check.cjs",
     "labs": "node labs/server.cjs",
-    "bench": "node labs/benchmark.cjs"
+    "bench": "node labs/benchmark.cjs",
+    "build": "node build-site.cjs",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.0",
     "jsdom": "^31.3.0"
   },
   "engines": {

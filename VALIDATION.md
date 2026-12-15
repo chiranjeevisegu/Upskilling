@@ -36,3 +36,11 @@ The in-app browser successfully loaded the live static site. The following were 
 - A bounded 12-request, concurrency-3 workload returned zero normal errors. Its injected-failure variant returned four errors, matching the declared every-third failure policy for that run.
 
 These are targeted checks, not exhaustive device, screen-reader, security, distributed-correctness, or production-performance certification. Development chat identities and local synthetic workloads retain their stated limits. See `README.md` and `labs/README.md` for the operating contract.
+
+## Learning tools update — 15 December 2026
+
+Added explicit guest mode, a clearly labeled local admin demonstration, chapter feedback and editorial drafts, a prerequisite-aware chapter-order roadmap, 24 glossary terms, six debugging challenges, adjustable reading preferences, and an opt-in versioned service worker. New local-tool backups validate records before writing and roll back a partial storage failure; sessions are excluded. Code tabs distinguish runnable JavaScript teaching implementations from illustrative snippets.
+
+New regression coverage: `experience-check.cjs` verifies the new routes, guest display, expiry checks on draft writes, escaped reports, settings, glossary, challenge answers, malformed backups, cache scope, local asset existence, and 300 independent algorithm-oracle comparisons. `browser-tests/learning.spec.cjs` covers semantic accessibility, phone-width page overflow, persistent theme settings, glossary filtering, and offline reloads in Chromium. The semantic accessibility subset and content-review limits are documented in `CONTENT_REVIEW.md`.
+
+Final verification for this update: `npm test` passed all existing suites and the new learning-tools checks. `npm run build` prepared 30 allowlisted publication files. Chromium: **3 browser tests passed**, including five route accessibility/mobile checks and a reload with the network disabled. Syntax parsing covered all 44 JavaScript chapter snippets. No independent expert review or full WCAG certification is implied.

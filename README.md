@@ -21,6 +21,26 @@ Forma brings explanations, worked examples, visual execution, coding practice, a
 
 The frontend uses plain HTML, CSS, and JavaScript. It runs without a frontend build step. Learning records stay in your browser and can be exported to a validated backup file.
 
+## Learning modes and new tools
+
+| Feature | Behavior |
+| --- | --- |
+| Guest mode | Open lessons, visuals, practice, assessments, and projects without a login |
+| Local admin workspace | Username `admin`; uses the separately supplied demo password. A salted PBKDF2 verifier is published, never the plaintext password. Sessions expire after 30 minutes |
+| Editorial review | Save chapter correction drafts and read feedback collected in the same browser; export drafts before proposing a repository change |
+| Your roadmap | Prioritizes overdue recall, then unfinished chapters in curriculum order; shows prerequisites, recorded coding gaps, and a daily study budget |
+| Debugging challenges | Six independent failure scenarios with answer checks and explanations, alongside the existing progressive coding bank |
+| Glossary | Search 24 definitions and open their related lessons |
+| Chapter feedback | Save a contextual report locally, then optionally open and submit a GitHub issue draft |
+| Reading controls | System/light/dark appearance, adjustable lesson text, and reduced-motion support |
+| Offline lessons | Opt in under **Reading & offline**; caches only public lesson assets, with versioned updates |
+
+**Admin mode is a local demonstration, not secure authentication.** A static client-side verifier can be bypassed. It does not protect private data, grant repository access, synchronize reports, or publish edits. Guest learning remains open. A secure shared admin service would require a hosted backend, which is intentionally outside this update.
+
+The progress page exports core learning records. **Reading & offline → Export tools data** separately exports preferences, roadmap, challenge attempts, feedback, and editorial drafts; restoring this tools backup replaces the corresponding local records. Login sessions are excluded. No reports are sent automatically.
+
+For the code audit evidence and its limits, see [CONTENT_REVIEW.md](CONTENT_REVIEW.md).
+
 ## At a glance
 
 | Learning resource | Included |
@@ -216,6 +236,9 @@ flowchart TB
             Arena["Coding practice arena"]
             Worker["Browser Web Worker: solution execution"]
             Recall["Assessments and spaced revision"]
+            Tools["Roadmap, glossary, challenges, reading settings"]
+            Editorial["Local demo admin, reports and correction drafts"]
+            Offline["Opt-in service worker: public lesson cache"]
             Projects["Hands-on project workspace"]
             Local[("Origin-scoped localStorage")]
             Backup["Validated JSON backup file"]
@@ -235,6 +258,11 @@ flowchart TB
     Browser --> Visuals
     Browser --> Arena
     Browser --> Recall
+    Browser --> Tools
+    Browser --> Editorial
+    Browser --> Offline
+    Tools --> Local
+    Editorial --> Local
     Browser --> Projects
     Arena <-->|"Messages and results"| Worker
     Reader --> Local
@@ -264,6 +292,8 @@ flowchart TB
 | Visual engine | Build and display stepwise traces, state tables, diagrams, and prediction controls | `visual-engine.js`, `extended-visuals.js`, `rich-visuals.js` |
 | Practice runner | Manage problem selection, drafts, test cases, worker execution, and result reporting | `learning.js`, `practice-expansion.js`, `practice-additional.js` |
 | Assessment and revision | Retain answers, grade submitted assessments, and schedule later recall | `assessment-engine.js` |
+| Learning and editorial tools | Guest/admin modes, roadmap, glossary, feedback, challenges, reading preferences, and separate tools backup | `experience.js`, `experience.css` |
+| Offline and publication | Generate a content-versioned public cache and allowlisted static artifact; validate before Actions deployment | `build-site.cjs`, `sw.js`, `.github/workflows/pages.yml` |
 | Recovery | Validate, preview, merge, and restore exported browser learning records | `platform.js` |
 | Project client | Send bounded requests to the local API and save experiment notebooks | `projects.js` |
 | Persistent project service | Implement cache, rate-limit, queue, shortener, chat, and reliability endpoints | `labs/server.cjs` |
@@ -357,3 +387,11 @@ Forma is a local learning platform. The examples state their assumptions, and th
 For a useful improvement, include a reproducible problem, the relevant lesson or feature, and the expected behavior. For code changes, run `npm test`. For teaching content, check the explanation, assumptions, example trace, implementation, and exercise answers together.
 
 Further-reading references are linked within the lessons. Explanations, examples, and visual models are authored for this project.
+
+## Checked publication workflow
+
+Run `npm test`, `npm run build`, and `npm run test:browser` (after `npx playwright install chromium`). `build-site.cjs` copies only the frontend’s declared HTML/CSS/JavaScript assets into `.site`; project databases, test code, dependencies, credentials, and the local backend are excluded. Run `node preview-server.cjs` to serve this built artifact on port 3100.
+
+The Pages workflow validates every main-branch push and pull request. Publication depends on successful Node and Chromium checks. In **Repository Settings → Pages → Build and deployment**, choose **GitHub Actions** as the source to use this gated workflow. Branch-based native Pages publication must not remain enabled if you want this workflow to be the sole deployment gate. Once configured, a successful main-branch push updates the live website automatically; local edits alone do not update it.
+
+Offline installation requires HTTPS or localhost. A new cache version installs atomically and activates after existing site tabs close; it does not reload an unfinished coding attempt. Reopen online after updates, then close older tabs. External links and executable local project services remain outside offline support.

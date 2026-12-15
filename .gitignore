@@ -1,4 +1,7 @@
 node_modules/
+.site/
+test-results/
+playwright-report/
 *.log
 labs/*.sqlite
 labs/*.sqlite-wal
