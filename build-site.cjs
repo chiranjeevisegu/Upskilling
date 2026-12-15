@@ -8,7 +8,7 @@ const VERSION='forma-lessons-${version}';
 const FILES=${JSON.stringify(['./',...assets.map(f=>'./'+f)])};
 self.addEventListener('install',event=>event.waitUntil(caches.open(VERSION).then(cache=>cache.addAll(FILES))));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('forma-lessons-')&&k!==VERSION).map(k=>caches.delete(k))))));
-self.addEventListener('fetch',event=>{const url=new URL(event.request.url),scope=new URL(self.registration.scope);if(event.request.method!=='GET'||url.origin!==scope.origin||url.search||!FILES.some(f=>new URL(f,scope).pathname===url.pathname))return;event.respondWith(caches.open(VERSION).then(async cache=>(await cache.match(event.request))||fetch(event.request)));});
+self.addEventListener('fetch',event=>{const url=new URL(event.request.url),scope=new URL(self.registration.scope);if(event.request.method!=='GET'||url.origin!==scope.origin||url.search||!FILES.some(f=>new URL(f,scope).pathname===url.pathname))return;event.respondWith(caches.open(VERSION).then(async cache=>{try{const response=await fetch(event.request,{cache:'no-cache'});if(!response.ok)throw Error('Asset unavailable');return response;}catch(error){const saved=await cache.match(event.request);if(saved)return saved;throw error;}}));});
 `;
 fs.writeFileSync('sw.js',worker);
 fs.mkdirSync('.site',{recursive:true});
