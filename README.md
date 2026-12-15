@@ -14,6 +14,9 @@ A visual learning platform for **Data Structures & Algorithms** and **System Des
 
 ## What is Forma?
 
+> [!NOTE]
+> **Why “Forma”?** **Forma** is Latin for **“form” or “shape.”** The name reflects the platform’s purpose: **giving shape to your knowledge and understanding** through clear explanations, visual learning, and hands-on practice.
+
 Forma brings explanations, worked examples, visual execution, coding practice, and revision into one browser-based workspace. Start with programming and networking fundamentals, follow either learning track, and apply the ideas through real local HTTP and SQLite projects.
 
 The frontend uses plain HTML, CSS, and JavaScript. It runs without a frontend build step. Learning records stay in your browser and can be exported to a validated backup file.
