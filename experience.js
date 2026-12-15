@@ -100,3 +100,12 @@ document.addEventListener('keydown',event=>{
  if(event.key==='Escape'){event.preventDefault();setNavigationOpen(false)}
  if(event.key==='Tab'){const controls=[...drawer.querySelectorAll('button,a[href]')].filter(el=>!el.disabled&&!el.hidden&&el.getClientRects().length>0);const first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}
 });
+const profileOldBind=bind;bind=function(){
+ profileOldBind();const avatar=$('.top-right > .avatar');if(!avatar)return;
+ const container=document.createElement('details');container.className='profile-theme';
+ container.innerHTML=`<summary aria-label="SVC profile and appearance"><span class="avatar">SVC</span></summary><div class="profile-options"><strong>Appearance</strong><p>Choose your website theme</p>${['light','dark','system'].map(theme=>`<button type="button" data-profile-theme="${theme}" aria-pressed="${(readerPrefs.theme||'system')===theme}">${theme==='light'?'☀ Light':theme==='dark'?'☾ Dark':'◐ System'}</button>`).join('')}</div>`;
+ avatar.replaceWith(container);
+ container.querySelectorAll('[data-profile-theme]').forEach(button=>button.onclick=()=>{readerPrefs.theme=button.dataset.profileTheme;safeWrite('forma-reader',readerPrefs);applyReader();container.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));const select=$('#reader-form [name="theme"]');if(select)select.value=readerPrefs.theme;container.open=false;container.querySelector('summary').focus();});
+};
+document.addEventListener('click',event=>{const profile=$('.profile-theme');if(profile?.open&&!profile.contains(event.target))profile.open=false;});
+document.addEventListener('keydown',event=>{const profile=$('.profile-theme');if(event.key==='Escape'&&profile?.open){profile.open=false;profile.querySelector('summary').focus();}});

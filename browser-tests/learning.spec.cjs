@@ -1,5 +1,9 @@
 const {test,expect}=require('@playwright/test');
 const AxeBuilder=require('@axe-core/playwright').default;
+test('profile changes theme immediately and saves it',async({page})=>{
+ await page.goto('/#/dashboard');await page.getByLabel('SVC profile and appearance').click();await page.locator('[data-profile-theme="dark"]').click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+ await page.reload();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.getByLabel('SVC profile and appearance').click();await page.locator('[data-profile-theme="light"]').click();await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+});
 test('transparent menu opens, traps focus, navigates, and closes on desktop and phone',async({page})=>{
  for(const width of [1280,390]){
   await page.setViewportSize({width,height:900});await page.goto('/#/dashboard');
