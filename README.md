@@ -6,7 +6,7 @@
 
 A visual learning platform for **Data Structures & Algorithms** and **System Design**, with a beginner path, executable practice, assessments, and local engineering projects.
 
-[Get started](#quick-start) · [Explore the curriculum](#curriculum) · [Run the projects](#hands-on-projects) · [Verify the platform](#testing)
+[Live website](https://chiranjeevisegu.github.io/Upskilling/) · [Get started](#quick-start) · [Explore the curriculum](#curriculum) · [Run the projects](#hands-on-projects) · [Verify the platform](#testing)
 
 </div>
 
@@ -35,6 +35,12 @@ The frontend uses plain HTML, CSS, and JavaScript. It runs without a frontend bu
 | Executable local projects | **6** |
 
 The authored teaching material contains approximately **42,750 words**, excluding implementation code, quiz text, and visual captions. These figures are checked against the course data by the verification scripts.
+
+## Live website
+
+Visit **[chiranjeevisegu.github.io/Upskilling](https://chiranjeevisegu.github.io/Upskilling/)** to open the learning platform.
+
+The frontend is hosted on GitHub Pages. The executable HTTP/SQLite projects require the local backend described below; they are not hosted by GitHub Pages.
 
 ## Quick start
 
@@ -280,7 +286,7 @@ Forma is a local learning platform. The examples state their assumptions, and th
 - The coding worker is a local practice runner, not a secure multi-user judge; sample cases cannot prove arbitrary correctness, complexity, or technique.
 - Chat uses HTTP send and cursor polling. Its selectable Alice/Bob identities are development fixtures, not production identity verification.
 - Assessments and completion markers guide study; they do not certify professional competence.
-- The frontend can be statically hosted, but executable projects still require the separately running local backend. This repository does not automatically deploy itself.
+- The frontend is hosted at **[chiranjeevisegu.github.io/Upskilling](https://chiranjeevisegu.github.io/Upskilling/)**. Executable projects still require the separately running local backend; GitHub Pages does not run the Node.js/SQLite service.
 
 ## Contributing
 
