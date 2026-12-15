@@ -40,7 +40,7 @@ The authored teaching material contains approximately **42,750 words**, excludin
 
 Visit **[chiranjeevisegu.github.io/Upskilling](https://chiranjeevisegu.github.io/Upskilling/)** to open the learning platform.
 
-The frontend is hosted on GitHub Pages. The executable HTTP/SQLite projects require the local backend described below; they are not hosted by GitHub Pages.
+The frontend is hosted on GitHub Pages. For the executable HTTP/SQLite projects, run **both** the frontend and backend locally using the commands below. The backend currently accepts local frontend origins; the hosted GitHub Pages origin cannot connect to it.
 
 ## Quick start
 
@@ -195,24 +195,85 @@ Project data is stored in `labs/study.sqlite`. SQLite files and dependencies are
 
 ## Architecture
 
+Forma has a **static learning frontend** and an **optional local project service**. GitHub Pages hosts the frontend assets; lessons, visual models, assessments, and coding execution run in the learner's browser.
+
+### Deployment and runtime boundaries
+
 ```mermaid
-flowchart LR
-    Learner[Browser workspace] --> Lessons[Course content and reader]
-    Learner --> Visuals[Visual models and traces]
-    Learner --> Worker[Browser coding worker]
-    Learner --> Assessments[Assessments and revision]
-    Lessons --> Local[Browser local storage]
-    Assessments --> Local
-    Local <--> Backup[Validated JSON backup]
-    Learner --> Projects[Project workspace]
-    Projects --> API[Local Node HTTP API :9000]
-    API --> SQLite[(SQLite WAL)]
-    API --> Runtime[Cache, limiter and worker state]
+flowchart TB
+    Pages["GitHub Pages: chiranjeevisegu.github.io/Upskilling"]
+
+    subgraph Device["Learner's device"]
+        Static["Optional local static server: 127.0.0.1:3000"]
+        Browser["Browser workspace: HTML, CSS and JavaScript"]
+
+        subgraph Client["Browser-side learning features"]
+            Reader["Curriculum and lesson reader"]
+            Visuals["Visual models and execution traces"]
+            Arena["Coding practice arena"]
+            Worker["Browser Web Worker: solution execution"]
+            Recall["Assessments and spaced revision"]
+            Projects["Hands-on project workspace"]
+            Local[("Origin-scoped localStorage")]
+            Backup["Validated JSON backup file"]
+        end
+
+        subgraph Backend["Optional Node.js 24+ project service"]
+            API["HTTP API: 127.0.0.1:9000"]
+            Runtime["In-memory cache, token buckets, sessions and metrics"]
+            Jobs["Background job-processing loop"]
+            SQLite[("SQLite WAL: labs/study.sqlite")]
+        end
+    end
+
+    Pages -->|"HTTPS: static assets"| Browser
+    Static -->|"HTTP: static assets"| Browser
+    Browser --> Reader
+    Browser --> Visuals
+    Browser --> Arena
+    Browser --> Recall
+    Browser --> Projects
+    Arena <-->|"Messages and results"| Worker
+    Reader --> Local
+    Arena --> Local
+    Recall --> Local
+    Projects --> Local
+    Local <-->|"Explicit export and import"| Backup
+    Projects -.->|"HTTP/JSON: local frontend origin only"| API
+    API --> Runtime
+    API --> SQLite
+    Jobs <-->|"Claim jobs and persist effects/results"| SQLite
 ```
 
-**Frontend:** HTML, CSS, and browser JavaScript, with hash-based navigation and no build step.  
-**Project backend:** Node.js built-in HTTP, crypto, and SQLite modules.  
-**Development tooling:** jsdom, Node assertions, VM contexts, and worker threads.
+| Mode | Frontend | Project service | Available behavior |
+| --- | --- | --- | --- |
+| **Hosted learning** | [GitHub Pages](https://chiranjeevisegu.github.io/Upskilling/) | Not hosted | Lessons, visual models, browser coding practice, assessments, revision, and browser progress |
+| **Local full workspace** | `npm start` on port 3000 | `npm run labs` on port 9000 | All learning features plus executable HTTP/SQLite project experiments |
+
+**Connection policy:** `projects.js` targets `http://127.0.0.1:9000`. The service binds to loopback by default and permits local frontend origins. To use the project controls, open the locally served website at `http://127.0.0.1:3000`; starting only the backend does not make those controls work from GitHub Pages.
+
+### Application components
+
+| Component | Responsibility | Main files |
+| --- | --- | --- |
+| Startup and navigation | Load the ordered frontend scripts, restore hash routes, and render the workspace | `index.html`, `boot.js`, `app.js`, `learning.js`, `platform.js` |
+| Authored curriculum | Store lesson explanations, objectives, implementations, exercises, and further-reading references | Course-content and topic-specialization files |
+| Visual engine | Build and display stepwise traces, state tables, diagrams, and prediction controls | `visual-engine.js`, `extended-visuals.js`, `rich-visuals.js` |
+| Practice runner | Manage problem selection, drafts, test cases, worker execution, and result reporting | `learning.js`, `practice-expansion.js`, `practice-additional.js` |
+| Assessment and revision | Retain answers, grade submitted assessments, and schedule later recall | `assessment-engine.js` |
+| Recovery | Validate, preview, merge, and restore exported browser learning records | `platform.js` |
+| Project client | Send bounded requests to the local API and save experiment notebooks | `projects.js` |
+| Persistent project service | Implement cache, rate-limit, queue, shortener, chat, and reliability endpoints | `labs/server.cjs` |
+
+### How data moves
+
+1. **Load:** GitHub Pages or the local static server returns the same frontend files. No application server is needed for the learning features.
+2. **Learn and practice:** lessons and visual models execute in the browser. Coding solutions run in a Web Worker, communicate by messages, and are terminated after the two-second execution limit or when the learner leaves the problem. This is a local practice mechanism, not a remote secure judge.
+3. **Remember:** browser progress, notes, drafts, assessments, and project notebooks are saved in `localStorage`. GitHub Pages and localhost are different origins, so they have separate records. Use backup export/import to move learning data between them.
+4. **Experiment locally:** the local Projects workspace calls the Node HTTP service. Products, queued jobs, short-link mappings, and messages persist in SQLite. A background loop processes durable jobs, including queued click analytics; cache entries, token budgets, sessions, and metrics remain process-local.
+5. **Recover:** the importer checks backup structure before applying changes. The project service recovers interrupted running jobs as queued on restart. These are separate recovery mechanisms for browser learning records and local project data.
+
+**Technology:** plain HTML/CSS/JavaScript on the frontend; Node.js built-in HTTP, crypto, and SQLite modules for local projects; Python for the development static server. jsdom, Node assertions, VM contexts, and worker threads support the automated checks. Redis, Kafka, a cloud database, and account-based synchronization are not runtime dependencies of this implementation.
 
 ## Commands
 
@@ -273,7 +334,7 @@ Upskilling/
 | --- | --- |
 | `python` is not recognized | Install Python 3 on PATH, or use the documented `python3` alternative |
 | A port is already in use | Stop the previous local server before starting another instance on the same port |
-| Projects cannot connect | Start `npm run labs`, then select **Connect local lab** in the Projects workspace |
+| Projects cannot connect | Run `npm start` and `npm run labs`, open the local frontend on port 3000, then select **Connect local lab**. The GitHub Pages origin is not allowed by the current local API policy |
 | SQLite is unavailable | Use Node.js 24 or newer |
 | Progress differs in another browser | Export from the original browser and import the backup in the new one |
 | Fonts do not load offline | The interface falls back to system fonts; the optional Google Fonts request is not required for lessons |
